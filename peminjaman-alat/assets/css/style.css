@@ -1,0 +1,107 @@
+:root {
+  --sidebar-width: 250px;
+}
+
+body {
+  background-color: var(--bs-tertiary-bg);
+}
+
+.app-sidebar {
+  width: var(--sidebar-width);
+  background-color: var(--bs-body-bg);
+}
+
+@media (min-width: 992px) {
+  .app-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    flex-shrink: 0;
+  }
+}
+
+.app-topbar {
+  background-color: var(--bs-body-bg);
+  min-height: 60px;
+  z-index: 1020;
+}
+
+.brand-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background-color: var(--bs-primary);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.stat-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.row-terlambat {
+  background-color: rgba(220, 53, 69, 0.08) !important;
+}
+
+/* Aksesibilitas fokus */
+:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+/* Tabel responsif jadi kartu di layar kecil (<= 575.98px) */
+@media (max-width: 575.98px) {
+  .table-mobile-cards thead {
+    display: none;
+  }
+  .table-mobile-cards tbody tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background-color: var(--bs-body-bg);
+  }
+  .table-mobile-cards tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    border: 0;
+    padding: 0.3rem 0;
+    text-align: right;
+  }
+  .table-mobile-cards tbody td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 0.75rem;
+    color: var(--bs-secondary-color);
+    text-align: left;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body, .app-main, main {
+    background: #fff !important;
+    color: #000 !important;
+    padding: 0 !important;
+  }
+  .card {
+    border: 1px solid #dee2e6 !important;
+    box-shadow: none !important;
+  }
+}
