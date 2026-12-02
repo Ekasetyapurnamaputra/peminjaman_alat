@@ -3,8 +3,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth.php';
 
-requireRole(['admin']);
+$authUser = requireRole(['admin', 'petugas']);
 $pdo = getDB();
+$rolePrefix = $authUser['role'] === 'petugas' ? 'petugas' : 'admin';
 
 $idAlat = (int)($_GET['id_alat'] ?? 0);
 $idPeminjaman = (int)($_GET['id_peminjaman'] ?? 0);
@@ -15,7 +16,7 @@ $startNum = isset($_GET['start']) ? max(1, (int)$_GET['start']) : 1;
 
 function makeUnitCode(string $baseCode, int $unitNumber, ?int $idPeminjaman = null): string
 {
-    $pad = str_pad((string)$unitNumber, 3, '0', STR_PAD_LEFT);
+    $pad = str_pad((string)$unitNumber, 2, '0', STR_PAD_LEFT);
     if ($idPeminjaman !== null && $idPeminjaman > 0) {
         return $baseCode . '-P' . $idPeminjaman . '-U' . $pad;
     }
@@ -24,7 +25,7 @@ function makeUnitCode(string $baseCode, int $unitNumber, ?int $idPeminjaman = nu
 
 $labels = [];
 $modeTitle = 'Cetak Label Barcode Alat';
-$backUrl = url('admin/alat.php');
+$backUrl = url($rolePrefix . '/alat.php');
 $showQtyControl = false;
 $currentQty = 1;
 
@@ -52,7 +53,7 @@ if ($idPeminjaman > 0) {
     $currentQty = $qtyParam ?? max(1, min(100, (int)$pinjam['jumlah']));
     $showQtyControl = true;
     $modeTitle = 'Label Alat Dipinjam #' . $idPeminjaman;
-    $backUrl = url('admin/peminjaman.php');
+    $backUrl = url($rolePrefix . '/peminjaman.php');
 
     for ($i = 0; $i < $currentQty; $i++) {
         $unitNo = $startNum + $i;
@@ -295,11 +296,11 @@ if ($idPeminjaman > 0) {
         try {
           JsBarcode(svg, val, {
             format: 'CODE128',
-            width: 1.5,
-            height: 42,
+            width: 1.8,
+            height: 48,
             displayValue: true,
             fontSize: 11,
-            margin: 4
+            margin: 8
           });
         } catch (e) {}
       });

@@ -45,9 +45,14 @@ require __DIR__ . '/../includes/header.php';
   <a href="<?= e(url('admin/peminjaman.php')) ?>" class="btn btn-outline-secondary btn-sm">
     <i class="bi bi-arrow-left me-1"></i> Kembali ke Daftar
   </a>
-  <a href="<?= e(url('admin/cetak_label.php?id_peminjaman=' . (int)$row['id_peminjaman'])) ?>" target="_blank" class="btn btn-primary btn-sm">
-    <i class="bi bi-printer me-1"></i> Cetak Label Alat Dipinjam
-  </a>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="<?= e(url('admin/struk_peminjaman.php?id=' . (int)$row['id_peminjaman'])) ?>" target="_blank" class="btn btn-outline-info btn-sm">
+      <i class="bi bi-receipt me-1"></i> Cetak Struk Nota
+    </a>
+    <a href="<?= e(url('admin/cetak_label.php?id_peminjaman=' . (int)$row['id_peminjaman'])) ?>" target="_blank" class="btn btn-primary btn-sm">
+      <i class="bi bi-printer me-1"></i> Cetak Label Alat Dipinjam
+    </a>
+  </div>
 </div>
 
 <div class="card border-0 shadow-sm">

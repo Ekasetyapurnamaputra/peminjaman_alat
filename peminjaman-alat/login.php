@@ -5,7 +5,12 @@ require_once __DIR__ . '/includes/auth.php';
 
 $existing = currentUser();
 if ($existing) {
-    redirect('admin/dashboard.php');
+    $home = match ($existing['role']) {
+        'admin' => 'admin/dashboard.php',
+        'petugas' => 'petugas/dashboard.php',
+        default => 'peminjam/dashboard.php',
+    };
+    redirect($home);
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -55,13 +60,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['user_role'] = $user['role'];
         $_SESSION['user_name'] = $user['nama_lengkap'];
 
-        if ($user['role'] !== 'admin') {
-            // Arahkan ke requireRole yang menampilkan "Halaman Belum Tersedia"
-            redirect('admin/dashboard.php');
-        }
-
         setFlash('success', 'Selamat datang, ' . $user['nama_lengkap'] . '!');
-        redirect('admin/dashboard.php');
+        $home = match ($user['role']) {
+            'admin' => 'admin/dashboard.php',
+            'petugas' => 'petugas/dashboard.php',
+            default => 'peminjam/dashboard.php',
+        };
+        redirect($home);
     } catch (PDOException $e) {
         setFlash('danger', formatDbException($e));
         redirect('login.php');
@@ -76,7 +81,7 @@ $csrf = csrfToken();
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login Admin - Peminjaman Alat Lab RPL</title>
+  <title>Login - Peminjaman Alat Lab RPL</title>
   <script>
     (function () {
       var saved = localStorage.getItem('peminjaman_theme');
@@ -100,7 +105,7 @@ $csrf = csrfToken();
           <i class="bi bi-cpu"></i>
         </div>
         <h1 class="h5 fw-bold mb-1">Aplikasi Peminjaman Alat</h1>
-        <p class="text-body-secondary small mb-0">Laboratorium RPL • Portal Administrator</p>
+        <p class="text-body-secondary small mb-0">Laboratorium RPL • Sistem Peminjaman Alat</p>
       </div>
 
       <?php foreach ($flashes as $fl): ?>
@@ -137,6 +142,29 @@ $csrf = csrfToken();
           <i class="bi bi-box-arrow-in-right me-1"></i> Masuk
         </button>
       </form>
+
+      <div class="mt-4 pt-3 border-top">
+        <p class="small fw-semibold text-body-secondary mb-2">
+          <i class="bi bi-info-circle me-1"></i> Catatan Akun Contoh:
+        </p>
+        <div class="list-group list-group-flush border rounded small">
+          <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 btn-fill-demo"
+                  data-user="admin" data-pass="admin123">
+            <span><span class="badge text-bg-primary me-1">Admin</span> <code>admin</code> / <code>admin123</code></span>
+            <span class="text-primary" style="font-size: 0.75rem;">Isi</span>
+          </button>
+          <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 btn-fill-demo"
+                  data-user="petugas1" data-pass="petugas123">
+            <span><span class="badge text-bg-info me-1">Petugas</span> <code>petugas1</code> / <code>petugas123</code></span>
+            <span class="text-primary" style="font-size: 0.75rem;">Isi</span>
+          </button>
+          <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 btn-fill-demo"
+                  data-user="siswa1" data-pass="siswa123">
+            <span><span class="badge text-bg-secondary me-1">Peminjam</span> <code>siswa1</code> / <code>siswa123</code></span>
+            <span class="text-primary" style="font-size: 0.75rem;">Isi</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -153,6 +181,14 @@ $csrf = csrfToken();
         input.type = 'password';
         icon.className = 'bi bi-eye';
       }
+    });
+
+    document.querySelectorAll('.btn-fill-demo').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        document.getElementById('username').value = btn.dataset.user;
+        document.getElementById('password').value = btn.dataset.pass;
+        document.getElementById('username').focus();
+      });
     });
   </script>
 </body>

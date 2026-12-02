@@ -1,16 +1,37 @@
 <?php
 declare(strict_types=1);
 $activeMenu = $activeMenu ?? '';
+$role = $authUser['role'] ?? 'admin';
 
-$menuItems = [
-    ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'href' => 'admin/dashboard.php'],
-    ['key' => 'peminjaman', 'label' => 'Peminjaman', 'icon' => 'bi-clipboard-check', 'href' => 'admin/peminjaman.php'],
-    ['key' => 'alat', 'label' => 'Data Alat', 'icon' => 'bi-tools', 'href' => 'admin/alat.php'],
-    ['key' => 'kategori', 'label' => 'Kategori', 'icon' => 'bi-tags', 'href' => 'admin/kategori.php'],
-    ['key' => 'pengguna', 'label' => 'Pengguna', 'icon' => 'bi-people', 'href' => 'admin/pengguna.php'],
-    ['key' => 'laporan', 'label' => 'Laporan', 'icon' => 'bi-file-earmark-bar-graph', 'href' => 'admin/laporan.php'],
-    ['key' => 'log', 'label' => 'Log Aktivitas', 'icon' => 'bi-activity', 'href' => 'admin/log_aktivitas.php'],
-];
+if ($role === 'petugas') {
+    $panelLabel = 'Panel Petugas';
+    $menuItems = [
+        ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'href' => 'petugas/dashboard.php'],
+        ['key' => 'peminjaman', 'label' => 'Peminjaman', 'icon' => 'bi-clipboard-check', 'href' => 'petugas/peminjaman.php'],
+        ['key' => 'alat', 'label' => 'Inventaris Alat', 'icon' => 'bi-tools', 'href' => 'petugas/alat.php'],
+        ['key' => 'scan', 'label' => 'Scan Label Alat', 'icon' => 'bi-upc-scan', 'href' => 'petugas/scan_label.php'],
+        ['key' => 'laporan', 'label' => 'Laporan', 'icon' => 'bi-file-earmark-bar-graph', 'href' => 'petugas/laporan.php'],
+    ];
+} elseif ($role === 'peminjam') {
+    $panelLabel = 'Portal Peminjam';
+    $menuItems = [
+        ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'href' => 'peminjam/dashboard.php'],
+        ['key' => 'katalog', 'label' => 'Katalog Alat', 'icon' => 'bi-grid', 'href' => 'peminjam/katalog.php'],
+        ['key' => 'riwayat', 'label' => 'Riwayat Pinjam', 'icon' => 'bi-clock-history', 'href' => 'peminjam/riwayat.php'],
+    ];
+} else {
+    $panelLabel = 'Panel Administrator';
+    $menuItems = [
+        ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'href' => 'admin/dashboard.php'],
+        ['key' => 'peminjaman', 'label' => 'Peminjaman', 'icon' => 'bi-clipboard-check', 'href' => 'admin/peminjaman.php'],
+        ['key' => 'alat', 'label' => 'Data Alat', 'icon' => 'bi-tools', 'href' => 'admin/alat.php'],
+        ['key' => 'kategori', 'label' => 'Kategori', 'icon' => 'bi-tags', 'href' => 'admin/kategori.php'],
+        ['key' => 'pengguna', 'label' => 'Pengguna', 'icon' => 'bi-people', 'href' => 'admin/pengguna.php'],
+        ['key' => 'laporan', 'label' => 'Laporan', 'icon' => 'bi-file-earmark-bar-graph', 'href' => 'admin/laporan.php'],
+        ['key' => 'log', 'label' => 'Log Aktivitas', 'icon' => 'bi-activity', 'href' => 'admin/log_aktivitas.php'],
+        ['key' => 'backup', 'label' => 'Backup Data', 'icon' => 'bi-cloud-download', 'href' => 'admin/backup.php'],
+    ];
+}
 ?>
 <aside class="offcanvas-lg offcanvas-start app-sidebar border-end no-print" tabindex="-1" id="adminSidebar" aria-labelledby="adminSidebarLabel">
   <div class="offcanvas-header border-bottom">
@@ -29,7 +50,7 @@ $menuItems = [
       <span class="brand-badge"><i class="bi bi-cpu"></i></span>
       <div class="min-w-0">
         <div class="fw-bold small text-truncate">Lab RPL Sekolah</div>
-        <div class="text-body-secondary" style="font-size: 0.75rem;">Panel Administrator</div>
+        <div class="text-body-secondary" style="font-size: 0.75rem;"><?= e($panelLabel) ?></div>
       </div>
     </div>
 

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth.php';
 
-$authUser = requireApiRole(['admin']);
+$authUser = requireApiRole(['admin', 'petugas']);
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(['success' => false, 'message' => 'Metode tidak diizinkan.'], 405);

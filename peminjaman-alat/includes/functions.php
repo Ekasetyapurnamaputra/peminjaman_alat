@@ -273,3 +273,115 @@ function jsonResponse(array $payload, int $status = 200): never
     echo json_encode($payload, JSON_UNESCAPED_UNICODE);
     exit;
 }
+
+/**
+ * Mengembalikan URL foto alat:
+ * 1) Cek file lokal di assets/img/alat/{kode_alat}.{jpg,jpeg,png,webp,svg}
+ * 2) Jika tidak ada file lokal, gunakan foto alat nyata dari internet (Wikimedia Commons)
+ */
+function alatPhotoUrl(string $kodeAlat, string $namaAlat, string $namaKategori = ''): string
+{
+    $safeKode = preg_replace('/[^a-zA-Z0-9_-]/', '', $kodeAlat);
+    $imgDir = __DIR__ . '/../assets/img/alat';
+    if ($safeKode !== '' && is_dir($imgDir)) {
+        foreach (['jpg', 'jpeg', 'png', 'webp', 'svg'] as $ext) {
+            $path = $imgDir . '/' . $safeKode . '.' . $ext;
+            if (is_file($path)) {
+                return url('assets/img/alat/' . $safeKode . '.' . $ext) . '?v=' . filemtime($path);
+            }
+        }
+    }
+
+    $lower = strtolower($namaAlat . ' ' . $namaKategori);
+
+    if (str_contains($lower, 'laptop') || str_contains($lower, 'komputer')) {
+        return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Laptop_collage.jpg/330px-Laptop_collage.jpg';
+    }
+    if (str_contains($lower, 'mouse')) {
+        return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/22/3-Tasten-Maus_Microsoft.jpg/330px-3-Tasten-Maus_Microsoft.jpg';
+    }
+    if (str_contains($lower, 'keyboard')) {
+        return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Typing_example.ogv/330px-Typing_example.ogv.jpg';
+    }
+    if (str_contains($lower, 'router')) {
+        return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/D-Link_DI-524.jpg/330px-D-Link_DI-524.jpg';
+    }
+    if (str_contains($lower, 'switch') || str_contains($lower, 'jaringan')) {
+        return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Ethernet_switch_Atlantis_A02-F5P_5_ports_frontend.jpg/500px-Ethernet_switch_Atlantis_A02-F5P_5_ports_frontend.jpg';
+    }
+    if (str_contains($lower, 'crimping')) {
+        return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Crimp_Tool_For_Bootlace_Ferrules.jpg/330px-Crimp_Tool_For_Bootlace_Ferrules.jpg';
+    }
+    if (str_contains($lower, 'multimeter')) {
+        return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/YX360TRF%28Sanwa%29.JPG/330px-YX360TRF%28Sanwa%29.JPG';
+    }
+    if (str_contains($lower, 'solder') || str_contains($lower, 'elektronik')) {
+        return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Soldering_gun.jpg/330px-Soldering_gun.jpg';
+    }
+    if (str_contains($lower, 'proyektor') || str_contains($lower, 'presentasi')) {
+        return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Projektor_PGD2870W_firmy_Sharp.jpg/330px-Projektor_PGD2870W_firmy_Sharp.jpg';
+    }
+    if (str_contains($lower, 'kamera') || str_contains($lower, 'dslr')) {
+        return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Canon_EOS_5D_Mark_II_with_50mm_1.4_edit1.jpg/330px-Canon_EOS_5D_Mark_II_with_50mm_1.4_edit1.jpg';
+    }
+
+    return 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Laptop_collage.jpg/330px-Laptop_collage.jpg';
+}
+
+/**
+ * Menyimpan file upload foto alat ke assets/img/alat/{kode_alat}.{ext}.
+ * Mengembalikan pesan error string jika gagal, atau null jika berhasil / tidak ada file.
+ */
+function saveAlatPhotoUpload(array $file, string $kodeAlat): ?string
+{
+    if (($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+        return null;
+    }
+    if (($file['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
+        return 'Gagal mengunggah gambar (kode error: ' . (int)$file['error'] . ').';
+    }
+    if ((int)($file['size'] ?? 0) > 2 * 1024 * 1024) {
+        return 'Ukuran gambar maksimal 2 MB.';
+    }
+
+    $tmpName = (string)($file['tmp_name'] ?? '');
+    if ($tmpName === '' || !is_uploaded_file($tmpName)) {
+        return 'File upload tidak valid.';
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = $finfo->file($tmpName);
+    $allowed = [
+        'image/jpeg' => 'jpg',
+        'image/png' => 'png',
+        'image/webp' => 'webp',
+    ];
+    if (!isset($allowed[$mime])) {
+        return 'Format gambar harus JPG, PNG, atau WEBP.';
+    }
+
+    $safeKode = preg_replace('/[^a-zA-Z0-9_-]/', '', $kodeAlat);
+    if ($safeKode === '') {
+        return 'Kode alat tidak valid untuk nama file gambar.';
+    }
+
+    $imgDir = __DIR__ . '/../assets/img/alat';
+    if (!is_dir($imgDir) && !mkdir($imgDir, 0755, true) && !is_dir($imgDir)) {
+        return 'Gagal membuat folder penyimpanan gambar.';
+    }
+
+    // Hapus foto lama dengan ekstensi berbeda agar tidak bentrok
+    foreach (['jpg', 'jpeg', 'png', 'webp', 'svg'] as $ext) {
+        $old = $imgDir . '/' . $safeKode . '.' . $ext;
+        if (is_file($old)) {
+            @unlink($old);
+        }
+    }
+
+    $dest = $imgDir . '/' . $safeKode . '.' . $allowed[$mime];
+    if (!move_uploaded_file($tmpName, $dest)) {
+        return 'Gagal menyimpan file gambar ke server.';
+    }
+
+    return null;
+}

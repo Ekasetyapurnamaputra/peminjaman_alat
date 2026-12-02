@@ -63,6 +63,6 @@ peminjaman-alat/
 
 | Peran | Username | Password | Keterangan |
 | --- | --- | --- | --- |
-| Administrator | `admin` | `admin123` | Aktif (hash SHA2-256 otomatis di-upgrade ke `password_hash()` saat login pertama) |
-| Petugas *(Tahap berikutnya)* | `petugas1` | `petugas123` | Menampilkan pesan "Halaman Belum Tersedia" |
-| Peminjam *(Tahap berikutnya)* | `siswa1` | `siswa123` | Menampilkan pesan "Halaman Belum Tersedia" |
+| Administrator | `admin` | `admin123` | Aktif -> `admin/dashboard.php` (hash SHA2-256 otomatis di-upgrade ke `password_hash()` saat login pertama) |
+| Petugas | `petugas1` | `petugas123` | Aktif -> `petugas/dashboard.php` |
+| Peminjam | `siswa1` | `siswa123` | Aktif -> `peminjam/dashboard.php` |

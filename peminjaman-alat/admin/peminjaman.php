@@ -143,6 +143,11 @@ require __DIR__ . '/../includes/header.php';
                   <?php endif; ?>
                 </td>
                 <td data-label="Aksi" class="text-end text-nowrap">
+                  <a href="<?= e(url('admin/struk_peminjaman.php?id=' . (int)$r['id_peminjaman'])) ?>"
+                     target="_blank" class="btn btn-outline-info btn-sm" title="Cetak Struk Nota"
+                     aria-label="Cetak struk peminjaman #<?= (int)$r['id_peminjaman'] ?>">
+                    <i class="bi bi-receipt"></i>
+                  </a>
                   <a href="<?= e(url('admin/cetak_label.php?id_peminjaman=' . (int)$r['id_peminjaman'])) ?>"
                      target="_blank" class="btn btn-outline-secondary btn-sm" title="Cetak Label Alat"
                      aria-label="Cetak label peminjaman #<?= (int)$r['id_peminjaman'] ?>">

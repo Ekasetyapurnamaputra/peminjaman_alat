@@ -36,15 +36,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      VALUES (?, ?, ?, ?, ?, ?, ?)'
                 );
                 $stmt->execute([$idKategori, $kode, $barcode !== '' ? $barcode : null, $nama, $stok, $kondisi, $ket !== '' ? $ket : null]);
-                setFlash('success', 'Alat berhasil ditambahkan.');
+                $msg = 'Alat berhasil ditambahkan.';
             } else {
                 $stmt = $pdo->prepare(
                     'UPDATE alat SET id_kategori = ?, kode_alat = ?, barcode = ?, nama_alat = ?, stok = ?, kondisi = ?, keterangan = ?
                      WHERE id_alat = ?'
                 );
                 $stmt->execute([$idKategori, $kode, $barcode !== '' ? $barcode : $kode, $nama, $stok, $kondisi, $ket !== '' ? $ket : null, $id]);
-                setFlash('success', 'Data alat berhasil diperbarui.');
+                $msg = 'Data alat berhasil diperbarui.';
             }
+
+            if (isset($_FILES['foto'])) {
+                $uploadErr = saveAlatPhotoUpload($_FILES['foto'], $kode);
+                if ($uploadErr !== null) {
+                    setFlash('warning', $msg . ' Namun gambar gagal diunggah: ' . $uploadErr);
+                    redirect('admin/alat.php');
+                }
+            }
+            setFlash('success', $msg);
         } elseif ($aksi === 'delete') {
             $id = (int)($_POST['id_alat'] ?? 0);
             $stmt = $pdo->prepare('DELETE FROM alat WHERE id_alat = ?');
@@ -79,8 +88,9 @@ $sortDir = strtoupper((string)($_GET['dir'] ?? 'DESC')) === 'ASC' ? 'ASC' : 'DES
 $conds = [];
 $params = [];
 if ($q !== '') {
+    $baseQ = preg_replace('/(?:-P\d+)?-U\d+$/i', '', $q);
     $conds[] = '(v.kode_alat LIKE ? OR v.barcode LIKE ? OR v.nama_alat LIKE ? OR v.nama_kategori LIKE ?)';
-    $like = "%{$q}%";
+    $like = '%' . ($baseQ !== '' ? $baseQ : $q) . '%';
     array_push($params, $like, $like, $like, $like);
 }
 if ($fKat > 0) {
@@ -215,6 +225,7 @@ require __DIR__ . '/../includes/header.php';
                           data-stok="<?= (int)$r['stok_tersedia'] ?>"
                           data-kondisi="<?= e($r['kondisi']) ?>"
                           data-ket="<?= e($r['keterangan'] ?? '') ?>"
+                          data-foto="<?= e(alatPhotoUrl((string)$r['kode_alat'], (string)$r['nama_alat'], (string)$r['nama_kategori'])) ?>"
                           aria-label="Ubah <?= e($r['nama_alat']) ?>">
                     <i class="bi bi-pencil"></i>
                   </button>
@@ -239,7 +250,7 @@ require __DIR__ . '/../includes/header.php';
 <!-- Modal Tambah/Ubah Alat -->
 <div class="modal fade" id="alatModal" tabindex="-1" aria-labelledby="alatModalLabel" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
-    <form method="post" action="<?= e(url('admin/alat.php')) ?>" class="modal-content">
+    <form method="post" action="<?= e(url('admin/alat.php')) ?>" enctype="multipart/form-data" class="modal-content">
       <?= csrfField() ?>
       <input type="hidden" name="aksi" id="alatAksi" value="create">
       <input type="hidden" name="id_alat" id="alatId" value="">
@@ -293,9 +304,18 @@ require __DIR__ . '/../includes/header.php';
             </select>
           </div>
         </div>
-        <div class="mb-2">
+        <div class="mb-3">
           <label for="alatKet" class="form-label small fw-semibold">Keterangan</label>
           <textarea class="form-control" id="alatKet" name="keterangan" rows="2" maxlength="255"></textarea>
+        </div>
+        <div class="mb-2">
+          <label for="alatFoto" class="form-label small fw-semibold">Gambar Alat (JPG/PNG/WEBP, maks 2MB)</label>
+          <div class="d-flex align-items-center gap-3">
+            <img id="alatFotoPreview" src="" alt="Preview foto alat" class="rounded border d-none"
+                 style="width: 96px; height: 54px; object-fit: cover;">
+            <input type="file" class="form-control form-control-sm" id="alatFoto" name="foto"
+                   accept="image/jpeg,image/png,image/webp">
+          </div>
         </div>
       </div>
       <div class="modal-footer">
@@ -407,6 +427,19 @@ $pageScripts = <<<HTML
     document.getElementById('alatStok').value = '0';
     document.getElementById('alatKondisi').value = 'baik';
     document.getElementById('alatKet').value = '';
+    document.getElementById('alatFoto').value = '';
+    var prev = document.getElementById('alatFotoPreview');
+    prev.src = '';
+    prev.classList.add('d-none');
+  });
+
+  document.getElementById('alatFoto').addEventListener('change', function () {
+    var file = this.files && this.files[0];
+    var prev = document.getElementById('alatFotoPreview');
+    if (file) {
+      prev.src = URL.createObjectURL(file);
+      prev.classList.remove('d-none');
+    }
   });
 
   function bindAlatActions() {
@@ -422,6 +455,15 @@ $pageScripts = <<<HTML
         document.getElementById('alatStok').value = btn.dataset.stok;
         document.getElementById('alatKondisi').value = btn.dataset.kondisi;
         document.getElementById('alatKet').value = btn.dataset.ket;
+        document.getElementById('alatFoto').value = '';
+        var prev = document.getElementById('alatFotoPreview');
+        if (btn.dataset.foto) {
+          prev.src = btn.dataset.foto;
+          prev.classList.remove('d-none');
+        } else {
+          prev.src = '';
+          prev.classList.add('d-none');
+        }
         alatModal.show();
       });
     });
@@ -476,7 +518,7 @@ $pageScripts = <<<HTML
           '<td data-label="Kondisi"><span class="badge ' + badgeKondisi(r.kondisi) + ' text-capitalize">' + AppHelper.escapeHtml(r.kondisi) + '</span></td>' +
           '<td data-label="Aksi" class="text-end text-nowrap">' +
             '<a href="cetak_label.php?id_alat=' + r.id_alat + '" target="_blank" class="btn btn-outline-secondary btn-sm me-1" title="Cetak label"><i class="bi bi-printer"></i></a>' +
-            '<button type="button" class="btn btn-outline-primary btn-sm btn-edit-alat me-1" data-id="' + r.id_alat + '" data-kat="' + r.id_kategori + '" data-kode="' + AppHelper.escapeHtml(r.kode_alat) + '" data-barcode="' + AppHelper.escapeHtml(r.barcode || '') + '" data-nama="' + AppHelper.escapeHtml(r.nama_alat) + '" data-stok="' + stok + '" data-kondisi="' + AppHelper.escapeHtml(r.kondisi) + '" data-ket="' + AppHelper.escapeHtml(r.keterangan || '') + '"><i class="bi bi-pencil"></i></button>' +
+            '<button type="button" class="btn btn-outline-primary btn-sm btn-edit-alat me-1" data-id="' + r.id_alat + '" data-kat="' + r.id_kategori + '" data-kode="' + AppHelper.escapeHtml(r.kode_alat) + '" data-barcode="' + AppHelper.escapeHtml(r.barcode || '') + '" data-nama="' + AppHelper.escapeHtml(r.nama_alat) + '" data-stok="' + stok + '" data-kondisi="' + AppHelper.escapeHtml(r.kondisi) + '" data-ket="' + AppHelper.escapeHtml(r.keterangan || '') + '" data-foto="' + AppHelper.escapeHtml(r.foto_url || '') + '"><i class="bi bi-pencil"></i></button>' +
             '<button type="button" class="btn btn-outline-danger btn-sm btn-del-alat" data-id="' + r.id_alat + '" data-nama="' + AppHelper.escapeHtml(r.nama_alat) + '"><i class="bi bi-trash"></i></button>' +
           '</td></tr>';
       }).join('');

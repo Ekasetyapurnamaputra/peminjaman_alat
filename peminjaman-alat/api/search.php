@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/auth.php';
 
-requireApiRole(['admin']);
+$authUser = requireApiRole(['admin', 'petugas', 'peminjam']);
 
 $type = (string)($_GET['type'] ?? '');
 $q = trim((string)($_GET['q'] ?? ''));
@@ -12,6 +12,9 @@ try {
     $pdo = getDB();
 
     if ($type === 'kategori') {
+        if (!in_array($authUser['role'], ['admin', 'petugas'], true)) {
+            jsonResponse(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
         $params = [];
         $where = '';
         if ($q !== '') {
@@ -36,8 +39,9 @@ try {
         $conds = [];
         $params = [];
         if ($q !== '') {
+            $baseQ = preg_replace('/(?:-P\d+)?-U\d+$/i', '', $q);
             $conds[] = '(v.kode_alat LIKE ? OR v.barcode LIKE ? OR v.nama_alat LIKE ? OR v.nama_kategori LIKE ?)';
-            $like = "%{$q}%";
+            $like = '%' . ($baseQ !== '' ? $baseQ : $q) . '%';
             array_push($params, $like, $like, $like, $like);
         }
         if (!empty($_GET['id_kategori'])) {
@@ -60,10 +64,22 @@ try {
              LIMIT 50"
         );
         $stmt->execute($params);
-        jsonResponse(['success' => true, 'data' => $stmt->fetchAll()]);
+        $items = $stmt->fetchAll();
+        foreach ($items as &$item) {
+            $item['foto_url'] = alatPhotoUrl(
+                (string)$item['kode_alat'],
+                (string)$item['nama_alat'],
+                (string)($item['nama_kategori'] ?? '')
+            );
+        }
+        unset($item);
+        jsonResponse(['success' => true, 'data' => $items]);
     }
 
     if ($type === 'pengguna') {
+        if ($authUser['role'] !== 'admin') {
+            jsonResponse(['success' => false, 'message' => 'Akses ditolak.'], 403);
+        }
         $conds = [];
         $params = [];
         if ($q !== '') {
@@ -94,10 +110,19 @@ try {
     if ($type === 'peminjaman') {
         $conds = [];
         $params = [];
+        if ($authUser['role'] === 'peminjam') {
+            $conds[] = 'p.id_user = ?';
+            $params[] = (int)$authUser['id_user'];
+        }
         if ($q !== '') {
-            $conds[] = '(u.nama_lengkap LIKE ? OR u.username LIKE ? OR a.nama_alat LIKE ? OR a.kode_alat LIKE ?)';
-            $like = "%{$q}%";
-            array_push($params, $like, $like, $like, $like);
+            if (preg_match('/^(?:PJM-|#)(\d+)$/i', $q, $m)) {
+                $conds[] = 'p.id_peminjaman = ?';
+                $params[] = (int)$m[1];
+            } else {
+                $conds[] = '(u.nama_lengkap LIKE ? OR u.username LIKE ? OR a.nama_alat LIKE ? OR a.kode_alat LIKE ?)';
+                $like = "%{$q}%";
+                array_push($params, $like, $like, $like, $like);
+            }
         }
         $status = (string)($_GET['status'] ?? '');
         if ($status === 'terlambat') {
